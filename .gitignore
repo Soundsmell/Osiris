@@ -1,0 +1,28 @@
+# Build & CMake intermediates
+build/
+.sdk-cache/
+.vs/
+.vscode/
+out/
+CMakeUserPresets.json
+compile_commands.json
+mod.json
+*.geode
+!dist/*.geode
+*.pdb
+*.ilk
+*.exp
+
+# Local build helper scripts & presets
+CMakePresets.json
+scripts/
+
+# AI agent & planning artifacts
+.agent/
+.agents/
+.antigravity/
+.gemini/
+.opencode/
+.claude/
+.cursor/
+Plan.md

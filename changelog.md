@@ -1,0 +1,15 @@
+# Changelog
+
+## v0.1.0
+- **Initial Dual-Tier Render & Engine Accelerator (`Max FPS` / `Balanced (1% Low)` / `Ultra (Unchained)` / `Custom`):**
+  - **Attempt-Latched Configuration (`OsirisConfig`, `PlayLayerHooks`):** All mode and module changes take effect strictly at `PlayLayer::setupHasCompleted` or true `0%` restarts (`PlayLayer::resetLevel`), keeping Tier-2 hooks (`Hook::setAutoEnable(false)`) disabled outside `PlayLayer` attempts unless `Ultra` is active.
+  - **Vanilla-Exact Fast Visibility Cache (`VisibilityHook`):** Partitions active objects between `PlayLayer::updateVisibility` and `GJEffectManager::calculateLightBGColor` (`m_areaOpacityIndex == 0`, `m_cameraLastPosition.x`, `m_copyColor`, direct `m_objectType`), caches `m_keyColors` / `m_keyOpacities` with a per-frame bitset, computes default LBG HSV tints (`transformLightBgHsv`), skips exact redundant main/detail/glow color and opacity updates, and collects QPC frame-time telemetry (`avg`, `p50`, `p99`, `1% Low FPS`, `max`).
+  - **Zero-Stall `VAO-0` VBO Streaming & Static Level Pre-Allocation (`AtlasStreamOptimizer`, `AtlasUploadHook`, `DrawNodeHook`, `ParticleHook`):**
+    - Scans `PlayLayer::m_objects` at level entry to pre-warm gameplay/glow batches by 16-section sliding-window peak demand up to the 16,384-quad `GLushort` limit within `vram-budget-mib`.
+    - Keeps sprite batch draws on Compatibility-Profile `VAO 0` (`CCTextureAtlas::drawNumberOfQuads`), bypassing redundant uploads on clean batches and streaming dirty batches via offset-0 inline pushbuffer (`<= 160` quads) or same-capacity `GL_DYNAMIC_DRAW` buffer orphaning (`> 160` quads).
+    - Skips 0-vertex `CCDrawNode` and 0-particle `CCParticleSystemQuad` uploads and streams only active vertex/quad ranges.
+  - **Pure-GPR 2-Way MRU Batch Traversal, SSE2 Transforms & 64-Bit Batch Sort (`BatchDrawHook`, `BatchTransformMath`):**
+    - Unwraps Win64 PE import thunks using a startup section cache and 1,024-slot table + 2-way MRU (+ dedicated leaf-child MRU) to skip clean static `GameObject`s and leaf children without virtual dispatch.
+    - Computes rotated and nested dirty-sprite transforms inline using a 0-ULP UCRT `TrigLutCache` and SSE2 register-blended quad writes (`writeQuadVerticesSse2ZeroStlf`), and accelerates `CCSpriteBatchNode::sortAllChildren` via 64-bit `(zOrder, orderOfArrival)` keys, an O(N) already-sorted pre-scan, and inline SSE2 quad swaps.
+  - **Opt-In GPU Compute Quad Culler (`GpuQuadCuller`):** Optional OpenGL 4.3/4.4 compute shader frustum/transparency compaction pass (`glMultiDrawElementsIndirect` + 4-slice non-blocking `GLsync` ring, off by default unless enabled in `Custom` mode).
+  - **Opt-In `Ultra` Trigger & Visual Pruning Modules (`TriggerGroupHook`, `OsirisConfig`):** Accelerates `GJBaseGameLayer::moveObjects` / `rotateObjects` via inline 100-unit spatial-section boundary filtering (`computeSectionIndexExact`) and O(1) rotation matrix capture, plus opt-in `ultra-skip-zero-opacity` and `ultra-prune-glow` sub-toggles (both OFF by default for 100% vanilla visuals).

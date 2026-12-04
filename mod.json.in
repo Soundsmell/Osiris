@@ -1,0 +1,122 @@
+{
+    "geode": "@OSIRIS_GEODE_VERSION@",
+    "gd": {
+        "win": "@OSIRIS_GD_WIN_VERSION@"
+    },
+    "id": "jk.osiris",
+    "name": "Osiris",
+    "version": "v0.1.0",
+    "developer": "Jaewoo",
+    "description": "Dual-tier FPS & 1% low accelerator featuring zero-stall VAO-0 VBO streaming, static level scan pre-allocation, vanilla-exact visibility caching, 2-way MRU SSE2 batch traversal, 64-bit batch sort, and opt-in Ultra / GPU compute modules.",
+    "tags": [
+        "performance",
+        "enhancement",
+        "utility"
+    ],
+    "settings": {
+        "core-header": {
+            "type": "title",
+            "name": "Performance Profile",
+            "description": "All changes are Attempt-Latched: they take effect at the next 0% attempt or level entry and never alter behaviour mid-run."
+        },
+        "enable-optimization": {
+            "type": "bool",
+            "name": "Enable Osiris",
+            "description": "Master switch for Osiris render-thread acceleration. Rendering output, physics, hitboxes and timing remain 100% identical to vanilla.",
+            "default": true
+        },
+        "performance-preset": {
+            "type": "string",
+            "name": "Optimization Mode",
+            "description": "<cg>Max FPS</c> (100% vanilla pixel parity, zero physics/trigger hooks) activates fast visibility caching, GDDR6 VBO streaming, and batch acceleration. <cp>Ultra (Unchained)</c> (Non-Demonlist) additionally unlocks Move/Rotate trigger-group acceleration and Ultra pruning toggles. <cy>Balanced (1% Low)</c> runs only buffer/VBO streaming. <cb>Custom</c> uses the switches below.",
+            "default": "Max FPS",
+            "one-of": [
+                "Max FPS",
+                "Ultra (Unchained)",
+                "Balanced (1% Low)",
+                "Custom"
+            ],
+            "enable-if": "enable-optimization"
+        },
+        "modules-header": {
+            "type": "title",
+            "name": "Acceleration Modules (Custom Mode)",
+            "description": "Individual engine toggles used when Optimization Mode is set to Custom."
+        },
+        "clean-sprite-skip": {
+            "type": "bool",
+            "name": "Fast Clean-Sprite Skip",
+            "description": "Unwraps cross-DLL PE import thunks through a pure-GPR + MRU vtable accelerator so static GameObject sprites skip redundant virtual updateTransform() calls.",
+            "default": true,
+            "enable-if": "enable-optimization"
+        },
+        "fast-dirty-transform": {
+            "type": "bool",
+            "name": "Fast Dirty-Sprite Transform",
+            "description": "Computes exact IEEE-754 SSE2 quad vertices and rotated/nested child transforms out-of-line without polluting the clean-sprite loop with XMM stack spills.",
+            "default": true,
+            "enable-if": "enable-optimization"
+        },
+        "vbo-ring-streaming": {
+            "type": "bool",
+            "name": "Batch Buffer Pre-Allocation",
+            "description": "Pre-warms gameplay sprite batches, uploads tight dirty quad spans via inline pushbuffer, orphans large dirty VBOs to eliminate WGL driver fence stalls, and streams CCDrawNode/CCParticleSystemQuad VBOs.",
+            "default": true,
+            "enable-if": "enable-optimization"
+        },
+        "gpu-quad-culling": {
+            "type": "bool",
+            "name": "GPU Compute Quad Culling",
+            "description": "Optional OpenGL 4.3/4.4 compute frustum compaction pass before MultiDrawElementsIndirect on massive sprite batches (off by default because zero-stall VBO streaming is faster unless GPU-fillrate bound).",
+            "default": false,
+            "enable-if": "enable-optimization"
+        },
+        "fast-visibility": {
+            "type": "bool",
+            "name": "Fast Visibility Cache (Vanilla-Exact)",
+            "description": "Skips redundant color, child, glow, and opacity writes for interior on-screen objects in PlayLayer::updateVisibility with 100% pixel-identical output and zero physics/trigger hooks. Enabled automatically in Max FPS and Ultra.",
+            "default": true,
+            "enable-if": "enable-optimization"
+        },
+        "ultra-unchained": {
+            "type": "bool",
+            "name": "Ultra Trigger Engine (Non-Demonlist)",
+            "description": "<co>[Non-Demonlist]</c> Accelerates Move/Rotate trigger groups and unlocks optional Ultra pruning toggles below.",
+            "default": false,
+            "enable-if": "enable-optimization"
+        },
+        "ultra-header": {
+            "type": "title",
+            "name": "Ultra Mode Pruning (Opt-In, Non-Demonlist)",
+            "description": "Optional visual pruning sub-toggles for Ultra mode (both OFF by default to guarantee 100% vanilla visuals)."
+        },
+        "ultra-skip-zero-opacity": {
+            "type": "bool",
+            "name": "Skip Zero-Opacity Object Updates",
+            "description": "Ultra only (default OFF). Skips redundant secondary/glow sprite updates while an active object's effective opacity is 0. Applied on next attempt (0%).",
+            "default": false,
+            "enable-if": "enable-optimization"
+        },
+        "ultra-prune-glow": {
+            "type": "bool",
+            "name": "Prune Decoration Glow",
+            "description": "Ultra only (default OFF). Suppresses non-gameplay decoration glow sprites during dense attempts to cut glow batch overdraw and vertex uploads. Applied on next attempt (0%).",
+            "default": false,
+            "enable-if": "enable-optimization"
+        },
+        "memory-header": {
+            "type": "title",
+            "name": "GPU Memory Budget",
+            "description": "Caps extra buffer memory shared across atlas pre-allocation, DrawNode VBO streaming, and GPU culling ring buffers."
+        },
+        "vram-budget-mib": {
+            "type": "int",
+            "name": "Pre-Allocation Budget (MiB)",
+            "description": "Maximum combined extra buffer memory Osiris may allocate across gameplay atlases, DrawNode VBOs, and GPU culling rings (dense levels like Niwa typically use 10–30 MiB).",
+            "default": 256,
+            "min": 64,
+            "max": 1024,
+            "enable-if": "enable-optimization"
+        }
+    }
+}
